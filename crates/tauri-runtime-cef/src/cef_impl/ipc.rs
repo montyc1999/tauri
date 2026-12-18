@@ -134,7 +134,11 @@ pub(crate) fn on_process_message_received<T: UserEvent>(
     return 0;
   };
   if CefString::from(&message.name()).to_string() != IPC_MESSAGE_NAME {
-    return 0;
+    let Some(handler) = client.handlers.process_message_handler.as_ref() else {
+      return 0;
+    };
+    handler(message);
+    return 1;
   }
   let Some(handler) = client.handlers.ipc_handler.as_ref() else {
     return 1;

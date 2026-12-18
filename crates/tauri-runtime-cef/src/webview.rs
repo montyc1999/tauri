@@ -402,6 +402,9 @@ pub enum ConsoleMessageLevel {
 /// Synchronous observer of renderer console output.
 pub type ConsoleMessageHandler = dyn Fn(ConsoleMessage) + Send + Sync + 'static;
 
+/// Synchronous observer of renderer process messages.
+pub type ProcessMessageHandler = dyn Fn(&cef::ProcessMessage) + Send + Sync + 'static;
+
 /// Last look at a webview's [`cef::BrowserSettings`] before its browser is created.
 pub type BrowserSettingsCallback = dyn Fn(&mut cef::BrowserSettings) + Send + Sync + 'static;
 
@@ -746,6 +749,10 @@ impl<T: UserEvent> WinitCefApp<T> {
       console_message_handler: pending
         .runtime_specific_attributes
         .console_message_handler
+        .clone(),
+      process_message_handler: pending
+        .runtime_specific_attributes
+        .process_message_handler
         .clone(),
       permission_request_handler: pending.permission_request_handler.take().map(Arc::from),
       web_content_process_terminate_handler,
@@ -1261,6 +1268,9 @@ pub struct CefWebviewAttributes {
   /// Scoped to this webview's own native browser, so neither a CEF-owned popup's
   /// output nor that of a DevTools window opened on this webview is reported here.
   pub console_message_handler: Option<Arc<ConsoleMessageHandler>>,
+  /// Observer of the process messages the renderer sends to the browser process,
+  /// except Tauri's IPC messages.
+  pub process_message_handler: Option<Arc<ProcessMessageHandler>>,
   /// Families of Chrome commands this webview keeps rather than swallows.
   ///
   /// Empty by default, which blocks every group in [`ChromeCommandGroup`].
@@ -1284,6 +1294,10 @@ impl std::fmt::Debug for CefWebviewAttributes {
       .field(
         "console_message_handler",
         &self.console_message_handler.is_some(),
+      )
+      .field(
+        "process_message_handler",
+        &self.process_message_handler.is_some(),
       )
       .field("allowed_chrome_commands", &self.allowed_chrome_commands)
       .field(

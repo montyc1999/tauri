@@ -294,6 +294,17 @@ pub trait WebviewWindowBuilderCefExt {
   #[must_use]
   fn on_console_message<F: Fn(ConsoleMessage) + Send + Sync + 'static>(self, handler: F) -> Self;
 
+  /// Observes the process messages the renderer sends to the browser process,
+  /// except Tauri's IPC messages.
+  ///
+  /// The callback runs synchronously on CEF's UI thread, so it must return
+  /// promptly and must not wait for an event-loop operation.
+  #[must_use]
+  fn on_process_message<F: Fn(&cef::ProcessMessage) + Send + Sync + 'static>(
+    self,
+    handler: F,
+  ) -> Self;
+
   /// Keeps the named families of Chrome commands rather than swallowing them.
   ///
   /// A Chrome style browser keeps its whole accelerator table live even hosted as a
@@ -386,6 +397,17 @@ where
     self
   }
 
+  fn on_process_message<F: Fn(&cef::ProcessMessage) + Send + Sync + 'static>(
+    mut self,
+    handler: F,
+  ) -> Self {
+    let handler = Arc::new(handler);
+    with_cef_webview_attributes(self.runtime_specific_attributes_mut(), |attributes| {
+      attributes.process_message_handler = Some(handler);
+    });
+    self
+  }
+
   fn allow_chrome_commands<I: IntoIterator<Item = ChromeCommandGroup>>(
     mut self,
     groups: I,
@@ -439,6 +461,17 @@ pub trait WebviewBuilderCefExt {
   /// of a DevTools window opened on this webview is reported here.
   #[must_use]
   fn on_console_message<F: Fn(ConsoleMessage) + Send + Sync + 'static>(self, handler: F) -> Self;
+
+  /// Observes the process messages the renderer sends to the browser process,
+  /// except Tauri's IPC messages.
+  ///
+  /// The callback runs synchronously on CEF's UI thread, so it must return
+  /// promptly and must not wait for an event-loop operation.
+  #[must_use]
+  fn on_process_message<F: Fn(&cef::ProcessMessage) + Send + Sync + 'static>(
+    self,
+    handler: F,
+  ) -> Self;
 
   /// Keeps the named families of Chrome commands rather than swallowing them.
   ///
@@ -496,6 +529,17 @@ where
     let handler = Arc::new(handler);
     with_cef_webview_attributes(self.runtime_specific_attributes_mut(), |attributes| {
       attributes.console_message_handler = Some(handler);
+    });
+    self
+  }
+
+  fn on_process_message<F: Fn(&cef::ProcessMessage) + Send + Sync + 'static>(
+    mut self,
+    handler: F,
+  ) -> Self {
+    let handler = Arc::new(handler);
+    with_cef_webview_attributes(self.runtime_specific_attributes_mut(), |attributes| {
+      attributes.process_message_handler = Some(handler);
     });
     self
   }
